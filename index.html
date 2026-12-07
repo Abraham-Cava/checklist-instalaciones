@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Checklist de instalaciones</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#1d6fd8">
+<meta name="theme-color" content="#0f141a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Checklist">
@@ -13,9 +13,11 @@
 <link rel="apple-touch-icon" href="icono-192.png">
 <style>
   :root{
-    --fondo:#f2f4f7; --tarjeta:#ffffff; --texto:#15202b; --suave:#6b7785;
-    --linea:#e2e6ec; --acento:#1d6fd8; --ok:#17a34a; --rojo:#d64545;
+    --fondo:#0f141a; --tarjeta:#19212b; --texto:#e8edf3; --suave:#8e9bab;
+    --linea:#2a3542; --acento:#3b82f6; --ok:#22c55e; --rojo:#f87171;
+    --campo:#111821;
   }
+  html{color-scheme:dark}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;background:var(--fondo);color:var(--texto);
     font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:17px}
@@ -26,14 +28,14 @@
   .fila-sup h1{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
   .btn{background:var(--acento);color:#fff;border-radius:10px;padding:11px 15px;font-weight:600}
-  .btn.gris{background:#e7ebf1;color:var(--texto)}
-  .btn.rojo{background:#fdeaea;color:var(--rojo)}
+  .btn.gris{background:#273140;color:var(--texto)}
+  .btn.rojo{background:#3a2226;color:var(--rojo)}
   .btn.chico{padding:8px 11px;font-size:15px;border-radius:9px}
   .tarjeta{background:var(--tarjeta);border:1px solid var(--linea);border-radius:14px;margin:12px 0;overflow:hidden}
   .tarjeta-lista{display:flex;align-items:center;gap:12px;padding:16px;width:100%;text-align:left}
   .tarjeta-lista .nom{flex:1;font-weight:600}
   .tarjeta-lista .cuenta{color:var(--suave);font-size:15px;white-space:nowrap}
-  .barra{height:7px;background:#e7ebf1;overflow:hidden;border-radius:0 0 13px 13px}
+  .barra{height:7px;background:#273140;overflow:hidden;border-radius:0 0 13px 13px}
   .barra i{display:block;height:100%;background:var(--ok);width:0}
   .vacio{color:var(--suave);text-align:center;padding:40px 10px;line-height:1.5}
   .grupo{margin:18px 0 0}
@@ -42,17 +44,17 @@
   .item{display:flex;align-items:center;gap:12px;background:var(--tarjeta);
     border:1px solid var(--linea);border-radius:12px;margin-bottom:8px;padding:0 6px 0 0}
   .item .toggle{flex:1;display:flex;align-items:center;gap:12px;padding:14px 4px 14px 12px;text-align:left;min-width:0}
-  .caja{width:28px;height:28px;flex:0 0 28px;border:2px solid #c3cbd6;border-radius:8px;
+  .caja{width:28px;height:28px;flex:0 0 28px;border:2px solid #4a5767;border-radius:8px;
     display:grid;place-items:center;color:#fff;font-size:18px;font-weight:700;line-height:1}
-  .item.ok{background:#f1fbf4;border-color:#bfe9cd}
+  .item.ok{background:#152a1f;border-color:#2d5c3f}
   .item.ok .caja{background:var(--ok);border-color:var(--ok)}
   .item.ok .txt{color:var(--suave);text-decoration:line-through}
   .txt{flex:1;word-break:break-word}
   .mini{width:34px;height:34px;border-radius:9px;color:var(--suave);font-size:16px;flex:0 0 34px}
-  .mini:active{background:#eef1f5}
+  .mini:active{background:#273140}
   .agregar{display:flex;gap:8px;margin:4px 0 2px}
   .agregar input{flex:1;min-width:0;font:inherit;padding:12px;border:1px solid var(--linea);
-    border-radius:10px;background:var(--tarjeta);color:var(--texto)}
+    border-radius:10px;background:var(--campo);color:var(--texto)}
   .acciones{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 10px}
   .nota{color:var(--suave);font-size:13px;margin:8px 0 0 2px}
   .pie{color:var(--suave);font-size:13px;text-align:center;margin-top:26px;line-height:1.6}
@@ -60,11 +62,11 @@
   .resumen .num{font-size:15px;color:var(--suave);white-space:nowrap}
   .resumen .barra{flex:1;border-radius:6px;height:9px}
   /* Ventanita propia: las del navegador no se ven bien en el telefono */
-  .velo{position:fixed;inset:0;background:rgba(14,22,32,.45);display:grid;place-items:center;padding:20px;z-index:20}
+  .velo{position:fixed;inset:0;background:rgba(0,0,0,.65);display:grid;place-items:center;padding:20px;z-index:20}
   .modal{background:var(--tarjeta);border-radius:16px;padding:20px;width:100%;max-width:420px}
   .modal p{margin:0 0 14px;line-height:1.45}
   .modal input{width:100%;font:inherit;padding:12px;border:1px solid var(--linea);border-radius:10px;
-    background:#fff;color:var(--texto);margin-bottom:14px}
+    background:var(--campo);color:var(--texto);margin-bottom:14px}
   .m-btns{display:flex;gap:10px;justify-content:flex-end}
 </style>
 </head>
@@ -265,7 +267,7 @@ function pintarInicio(){
       '<button class="tarjeta-lista" data-accion="abrir" data-id="'+l.id+'">' +
         '<span class="nom">'+esc(l.nombre)+'</span>' +
         '<span class="cuenta">'+c.hechos+'/'+c.total+'</span>' +
-        '<span style="color:#9aa5b1">&#9656;</span>' +
+        '<span style="color:#6b7a8c">&#9656;</span>' +
       '</button>' +
       '<div class="barra"><i style="width:'+pct+'%"></i></div>' +
     '</div>';

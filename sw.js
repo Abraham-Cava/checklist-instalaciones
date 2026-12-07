@@ -1,6 +1,6 @@
 // Guarda la app en el telefono para que abra sin senal.
 // Al cambiar la app, sube el numero de VERSION para que se actualice sola.
-var VERSION = 'checklist-v4';
+var VERSION = 'checklist-v5';
 var ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './icono-192.png', './icono-512.png', './icono-maskable-512.png'];
 
 self.addEventListener('install', function(e){
