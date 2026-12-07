@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checklist de instalaciones</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1d6fd8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Checklist">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-192.png">
+<style>
+  :root{
+    --fondo:#f2f4f7; --tarjeta:#ffffff; --texto:#15202b; --suave:#6b7785;
+    --linea:#e2e6ec; --acento:#1d6fd8; --ok:#17a34a; --rojo:#d64545;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--fondo);color:var(--texto);
+    font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:17px}
+  .marco{max-width:620px;margin:0 auto;padding:0 14px 90px}
+  header{position:sticky;top:0;z-index:5;background:var(--fondo);padding:14px 0 10px;border-bottom:1px solid var(--linea)}
+  h1{font-size:20px;margin:0}
+  .fila-sup{display:flex;align-items:center;gap:10px}
+  .fila-sup h1{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+  .btn{background:var(--acento);color:#fff;border-radius:10px;padding:11px 15px;font-weight:600}
+  .btn.gris{background:#e7ebf1;color:var(--texto)}
+  .btn.rojo{background:#fdeaea;color:var(--rojo)}
+  .btn.chico{padding:8px 11px;font-size:15px;border-radius:9px}
+  .tarjeta{background:var(--tarjeta);border:1px solid var(--linea);border-radius:14px;margin:12px 0;overflow:hidden}
+  .tarjeta-lista{display:flex;align-items:center;gap:12px;padding:16px;width:100%;text-align:left}
+  .tarjeta-lista .nom{flex:1;font-weight:600}
+  .tarjeta-lista .cuenta{color:var(--suave);font-size:15px;white-space:nowrap}
+  .barra{height:7px;background:#e7ebf1;overflow:hidden;border-radius:0 0 13px 13px}
+  .barra i{display:block;height:100%;background:var(--ok);width:0}
+  .vacio{color:var(--suave);text-align:center;padding:40px 10px;line-height:1.5}
+  .grupo{margin:18px 0 0}
+  .grupo h2{font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--suave);margin:0 0 8px 4px}
+  ul{list-style:none;margin:0;padding:0}
+  .item{display:flex;align-items:center;gap:12px;background:var(--tarjeta);
+    border:1px solid var(--linea);border-radius:12px;margin-bottom:8px;padding:0 6px 0 0}
+  .item .toggle{flex:1;display:flex;align-items:center;gap:12px;padding:14px 4px 14px 12px;text-align:left;min-width:0}
+  .caja{width:28px;height:28px;flex:0 0 28px;border:2px solid #c3cbd6;border-radius:8px;
+    display:grid;place-items:center;color:#fff;font-size:18px;font-weight:700;line-height:1}
+  .item.ok{background:#f1fbf4;border-color:#bfe9cd}
+  .item.ok .caja{background:var(--ok);border-color:var(--ok)}
+  .item.ok .txt{color:var(--suave);text-decoration:line-through}
+  .txt{flex:1;word-break:break-word}
+  .mini{width:34px;height:34px;border-radius:9px;color:var(--suave);font-size:16px;flex:0 0 34px}
+  .mini:active{background:#eef1f5}
+  .agregar{display:flex;gap:8px;margin:4px 0 2px}
+  .agregar input{flex:1;min-width:0;font:inherit;padding:12px;border:1px solid var(--linea);
+    border-radius:10px;background:var(--tarjeta);color:var(--texto)}
+  .acciones{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 10px}
+  .nota{color:var(--suave);font-size:13px;margin:8px 0 0 2px}
+  .pie{color:var(--suave);font-size:13px;text-align:center;margin-top:26px;line-height:1.6}
+  .resumen{display:flex;align-items:center;gap:12px;margin:12px 0 0}
+  .resumen .num{font-size:15px;color:var(--suave);white-space:nowrap}
+  .resumen .barra{flex:1;border-radius:6px;height:9px}
+  /* Ventanita propia: las del navegador no se ven bien en el telefono */
+  .velo{position:fixed;inset:0;background:rgba(14,22,32,.45);display:grid;place-items:center;padding:20px;z-index:20}
+  .modal{background:var(--tarjeta);border-radius:16px;padding:20px;width:100%;max-width:420px}
+  .modal p{margin:0 0 14px;line-height:1.45}
+  .modal input{width:100%;font:inherit;padding:12px;border:1px solid var(--linea);border-radius:10px;
+    background:#fff;color:var(--texto);margin-bottom:14px}
+  .m-btns{display:flex;gap:10px;justify-content:flex-end}
+</style>
+</head>
+<body>
+<div class="marco">
+  <header><div class="fila-sup" id="cabecera"></div></header>
+  <main id="app"></main>
+</div>
+<script>
+// Se guarda todo en este mismo dispositivo: la app sirve sin internet.
+var LLAVE = 'checklist_instalaciones_v1';
+var datos = cargar();
+var vista = { pantalla:'inicio', listaId:null, soloPendientes:false, foco:null };
+
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+var EJEMPLOS_VIEJOS = ['Closet empotrado','Cocina integral - modulos altos'];
+
+function cargar(){
+  try{
+    var crudo = localStorage.getItem(LLAVE);
+    if(crudo){
+      var d = JSON.parse(crudo);
+      if(d && d.listas && d.listas.length !== undefined) return migrar(d);
+    }
+  }catch(e){}
+  return semilla();
+}
+
+// Cambia las listas de muestra viejas por las listas reales, sin tocar lo que Abraham haya creado.
+function migrar(d){
+  if(!d.version || d.version < 2){
+    var quedan = [];
+    for(var i=0;i<d.listas.length;i++){
+      if(EJEMPLOS_VIEJOS.indexOf(d.listas[i].nombre) === -1) quedan.push(d.listas[i]);
+    }
+    var base = semilla().listas;
+    for(var j=0;j<base.length;j++){
+      var repetida = false;
+      for(var k=0;k<quedan.length;k++){ if(quedan[k].nombre === base[j].nombre) repetida = true; }
+      if(!repetida) quedan.push(base[j]);
+    }
+    d.listas = quedan; d.version = 2;
+    try{ localStorage.setItem(LLAVE, JSON.stringify(d)); }catch(e){}
+  }
+  return d;
+}
+
+function guardar(){
+  try{ localStorage.setItem(LLAVE, JSON.stringify(datos)); }
+  catch(e){ alert('No se pudo guardar en este dispositivo. Usa Exportar respaldo.'); }
+}
+
+// Listas de arranque, tal como las dicta Abraham.
+function semilla(){
+  function it(t,c){ return {id:uid(), texto:t, cat:c, hecho:false}; }
+  return { version:2, listas:[
+    { id:uid(), nombre:'Clóset', items:[
+      it('Clavadora eléctrica','herramienta'),
+      it('Taladro roto con carga','herramienta'),
+      it('Taladro atornillador con carga','herramienta'),
+      it('Taladro con broca de avellanado con carga','herramienta'),
+      it('Corta tubo','herramienta'),
+      it('Nivel láser','herramienta'),
+      it('Cinta de medir','herramienta'),
+      it('2 pinzas chicas tipo C','herramienta'),
+      it('Escuadra grande','herramienta'),
+      it('Plancha','herramienta'),
+      it('Cortador de tapacantos','herramienta'),
+      it('Pinzas para tapacantos','herramienta'),
+      it('Sierra de corte','herramienta'),
+      it('Escalera','herramienta'),
+      it('Extensión','herramienta'),
+      it('Caja de pijas','material'),
+      it('Tapacantos','material'),
+      it('Tapitas','material'),
+      it('Bridas para tubo','material'),
+      it('Tubo','material'),
+      it('Si es lateral: tabla para la brida de tubo','material')
+    ]},
+    { id:uid(), nombre:'Mueble de TV', items:[
+      it('Clavadora eléctrica','herramienta'),
+      it('Extensión eléctrica','herramienta'),
+      it('Taladro roto con carga','herramienta'),
+      it('Taladro atornillador con carga','herramienta'),
+      it('Taladro con broca de avellanado con carga','herramienta'),
+      it('Nivel láser con pilas cargadas','herramienta'),
+      it('Caladora','herramienta'),
+      it('Pinzas eléctricas','herramienta'),
+      it('2 sacabocados','herramienta'),
+      it('Escalera','herramienta'),
+      it('Mazo','herramienta'),
+      it('Caja de pijas','material'),
+      it('Expansores, huasas y tornillos','material'),
+      it('Cable dúplex','material'),
+      it('Clavija','material'),
+      it('Contacto y apagador','material'),
+      it('Cinta de aislar','material'),
+      it('Tapa para barreno','material'),
+      it('Tabla para el soporte trasero','material'),
+      it('Pegamento con su pistola para lambrín','material')
+    ]}
+  ]};
+}
+
+// ---------- borrado diario ----------
+// Las palomitas son de la instalacion del dia: a las 00:00 se borran solas.
+function hoyTexto(){
+  var d = new Date();
+  return d.getFullYear() + '-' + ('0'+(d.getMonth()+1)).slice(-2) + '-' + ('0'+d.getDate()).slice(-2);
+}
+
+function revisarDia(){
+  var hoy = hoyTexto();
+  if(!datos.dia){ datos.dia = hoy; guardar(); return false; }
+  if(datos.dia === hoy) return false;
+  for(var i=0;i<datos.listas.length;i++){
+    var its = datos.listas[i].items;
+    for(var j=0;j<its.length;j++) its[j].hecho = false;
+  }
+  datos.dia = hoy; guardar();
+  return true;
+}
+
+// Por si se queda abierta pasada la medianoche o se vuelve a ella al otro dia.
+setInterval(function(){ if(revisarDia()) pintar(); }, 30000);
+document.addEventListener('visibilitychange', function(){
+  if(!document.hidden && revisarDia()) pintar();
+});
+window.addEventListener('focus', function(){ if(revisarDia()) pintar(); });
+
+function listaActual(){
+  for(var i=0;i<datos.listas.length;i++){
+    if(datos.listas[i].id === vista.listaId) return datos.listas[i];
+  }
+  return null;
+}
+function cuenta(l){
+  var n=0; for(var i=0;i<l.items.length;i++){ if(l.items[i].hecho) n++; }
+  return {hechos:n, total:l.items.length};
+}
+function esc(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ---------- ventanita de preguntar ----------
+var velo = null;
+function cerrarModal(){ if(velo){ velo.remove(); velo = null; } }
+function dialogo(texto, valorInicial, onOk, etiquetaOk){
+  cerrarModal();
+  var conInput = (valorInicial !== null);
+  velo = document.createElement('div');
+  velo.className = 'velo';
+  velo.innerHTML = '<div class="modal"><p>'+esc(texto)+'</p>' +
+    (conInput ? '<input type="text" id="m-inp">' : '') +
+    '<div class="m-btns">' +
+      '<button class="btn gris" id="m-no">Cancelar</button>' +
+      '<button class="btn" id="m-si">'+(etiquetaOk||'Aceptar')+'</button>' +
+    '</div></div>';
+  document.body.appendChild(velo);
+  var inp = document.getElementById('m-inp');
+  function aceptar(){
+    var v = inp ? inp.value.trim() : true;
+    if(inp && !v) return;
+    cerrarModal(); onOk(v); pintar();
+  }
+  if(inp){
+    inp.value = valorInicial; inp.focus(); inp.select();
+    inp.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); aceptar(); } });
+  }
+  document.getElementById('m-si').onclick = aceptar;
+  document.getElementById('m-no').onclick = cerrarModal;
+  velo.addEventListener('click', function(e){ if(e.target === velo) cerrarModal(); });
+}
+function pedirTexto(texto, valor, onOk){ dialogo(texto, valor || '', onOk); }
+function preguntar(texto, onOk, etiquetaOk){ dialogo(texto, null, onOk, etiquetaOk); }
+
+// ---------- pantallas ----------
+function pintar(){
+  if(vista.pantalla === 'lista' && !listaActual()) vista.pantalla = 'inicio';
+  if(vista.pantalla === 'inicio') pintarInicio(); else pintarLista();
+}
+
+function pintarInicio(){
+  document.getElementById('cabecera').innerHTML =
+    '<h1>Mis checklists</h1>' +
+    '<button class="btn chico" data-accion="nueva-lista">+ Nuevo</button>';
+
+  var h = '';
+  if(datos.listas.length === 0){
+    h += '<div class="vacio">Todavia no hay checklists.<br>Toca <b>+ Nuevo</b> para crear el primero.</div>';
+  }
+  for(var i=0;i<datos.listas.length;i++){
+    var l = datos.listas[i], c = cuenta(l);
+    var pct = c.total ? Math.round(c.hechos*100/c.total) : 0;
+    h += '<div class="tarjeta">' +
+      '<button class="tarjeta-lista" data-accion="abrir" data-id="'+l.id+'">' +
+        '<span class="nom">'+esc(l.nombre)+'</span>' +
+        '<span class="cuenta">'+c.hechos+'/'+c.total+'</span>' +
+        '<span style="color:#9aa5b1">&#9656;</span>' +
+      '</button>' +
+      '<div class="barra"><i style="width:'+pct+'%"></i></div>' +
+    '</div>';
+  }
+  h += '<div class="acciones">' +
+    '<button class="btn gris chico" data-accion="exportar">Exportar respaldo</button>' +
+    '<button class="btn gris chico" data-accion="importar">Importar respaldo</button>' +
+    '</div>' +
+    '<div class="pie">Las palomitas se borran solas cada dia a las 12 de la noche.<br>Se guarda solo en esta computadora o telefono: haz un respaldo de vez en cuando.</div>';
+  document.getElementById('app').innerHTML = h;
+}
+
+function pintarLista(){
+  var l = listaActual(), c = cuenta(l);
+  var pct = c.total ? Math.round(c.hechos*100/c.total) : 0;
+
+  document.getElementById('cabecera').innerHTML =
+    '<button class="mini" data-accion="volver" title="Volver">&#10094;</button>' +
+    '<h1>'+esc(l.nombre)+'</h1>' +
+    '<button class="mini" data-accion="renombrar-lista" title="Cambiar nombre">&#9998;</button>';
+
+  var h = '<div class="resumen"><span class="num">'+c.hechos+' de '+c.total+' cargado</span>' +
+          '<span class="barra"><i style="width:'+pct+'%"></i></span></div>' +
+          '<div class="nota">Instalacion del dia. A las 12 de la noche se borran las palomitas.</div>';
+
+  h += '<div class="acciones">' +
+    '<button class="btn gris chico" data-accion="filtro">' +
+      (vista.soloPendientes ? 'Ver todo' : 'Ver solo pendientes') + '</button>' +
+    '<button class="btn gris chico" data-accion="reiniciar">Reiniciar palomitas</button>' +
+    '</div>';
+
+  h += grupo('Herramienta','herramienta',l) + grupo('Material','material',l);
+
+  h += '<div class="acciones">' +
+    '<button class="btn gris chico" data-accion="duplicar-lista">Duplicar checklist</button>' +
+    '<button class="btn rojo chico" data-accion="borrar-lista">Borrar checklist</button>' +
+    '</div>';
+
+  document.getElementById('app').innerHTML = h;
+  if(vista.foco){
+    var inp = document.querySelector('input[data-cat="'+vista.foco+'"]');
+    if(inp) inp.focus();
+    vista.foco = null;
+  }
+}
+
+function grupo(titulo, cat, l){
+  var h = '<div class="grupo"><h2>'+titulo+'</h2><ul>';
+  var mostrados = 0;
+  for(var i=0;i<l.items.length;i++){
+    var it = l.items[i];
+    if(it.cat !== cat) continue;
+    if(vista.soloPendientes && it.hecho) continue;
+    mostrados++;
+    h += '<li class="item'+(it.hecho?' ok':'')+'">' +
+      '<button class="toggle" data-accion="toggle" data-id="'+it.id+'">' +
+        '<span class="caja">'+(it.hecho?'&#10003;':'')+'</span>' +
+        '<span class="txt">'+esc(it.texto)+'</span>' +
+      '</button>' +
+      '<button class="mini" data-accion="editar-item" data-id="'+it.id+'" title="Cambiar texto">&#9998;</button>' +
+      '<button class="mini" data-accion="borrar-item" data-id="'+it.id+'" title="Quitar">&#10005;</button>' +
+    '</li>';
+  }
+  if(mostrados === 0){
+    h += '<li class="vacio" style="padding:14px">' +
+      (vista.soloPendientes ? 'Nada pendiente aqui.' : 'Sin nada en esta seccion.') + '</li>';
+  }
+  h += '</ul><div class="agregar">' +
+    '<input type="text" placeholder="Agregar a '+titulo.toLowerCase()+'..." data-cat="'+cat+'">' +
+    '<button class="btn chico" data-accion="agregar-item" data-cat="'+cat+'">+</button>' +
+    '</div></div>';
+  return h;
+}
+
+// ---------- un solo manejador para todos los botones ----------
+document.addEventListener('click', function(ev){
+  var b = ev.target.closest('[data-accion]');
+  if(!b) return;
+  var acc = b.getAttribute('data-accion');
+  var id = b.getAttribute('data-id');
+  var l = listaActual();
+
+  if(acc === 'nueva-lista'){
+    pedirTexto('Nombre del checklist (ej. Closet, Cocina, Centro de TV):', '', function(nom){
+      var nueva = {id:uid(), nombre:nom, items:[]};
+      datos.listas.push(nueva); guardar();
+      vista.pantalla='lista'; vista.listaId=nueva.id; vista.soloPendientes=false;
+    });
+    return;
+  }
+  else if(acc === 'abrir'){ vista.pantalla='lista'; vista.listaId=id; vista.soloPendientes=false; }
+  else if(acc === 'volver'){ vista.pantalla='inicio'; vista.listaId=null; }
+  else if(acc === 'filtro'){ vista.soloPendientes = !vista.soloPendientes; }
+  else if(acc === 'toggle'){
+    for(var i=0;i<l.items.length;i++){ if(l.items[i].id===id){ l.items[i].hecho = !l.items[i].hecho; } }
+    guardar();
+  }
+  else if(acc === 'agregar-item'){
+    var cat = b.getAttribute('data-cat');
+    var caja = document.querySelector('input[data-cat="'+cat+'"]');
+    var txt = caja ? caja.value.trim() : '';
+    if(!txt) return;
+    l.items.push({id:uid(), texto:txt, cat:cat, hecho:false});
+    guardar(); vista.foco = cat;
+  }
+  else if(acc === 'editar-item'){
+    for(var j=0;j<l.items.length;j++){
+      if(l.items[j].id===id){
+        (function(item){
+          pedirTexto('Texto del punto:', item.texto, function(t){ item.texto = t; guardar(); });
+        })(l.items[j]);
+      }
+    }
+    return;
+  }
+  else if(acc === 'borrar-item'){
+    var quedan = [];
+    for(var k=0;k<l.items.length;k++){ if(l.items[k].id!==id) quedan.push(l.items[k]); }
+    l.items = quedan; guardar();
+  }
+  else if(acc === 'reiniciar'){
+    preguntar('Quitar todas las palomitas de "'+l.nombre+'"?', function(){
+      for(var m=0;m<l.items.length;m++) l.items[m].hecho = false;
+      guardar();
+    }, 'Reiniciar');
+    return;
+  }
+  else if(acc === 'renombrar-lista'){
+    pedirTexto('Nombre del checklist:', l.nombre, function(n2){ l.nombre = n2; guardar(); });
+    return;
+  }
+  else if(acc === 'duplicar-lista'){
+    var copia = {id:uid(), nombre:l.nombre+' (copia)', items:[]};
+    for(var p=0;p<l.items.length;p++){
+      copia.items.push({id:uid(), texto:l.items[p].texto, cat:l.items[p].cat, hecho:false});
+    }
+    datos.listas.push(copia); guardar();
+    vista.listaId = copia.id; vista.soloPendientes=false;
+  }
+  else if(acc === 'borrar-lista'){
+    preguntar('Borrar el checklist "'+l.nombre+'" con todos sus puntos?', function(){
+      var res = [];
+      for(var q=0;q<datos.listas.length;q++){ if(datos.listas[q].id!==l.id) res.push(datos.listas[q]); }
+      datos.listas = res; guardar();
+      vista.pantalla='inicio'; vista.listaId=null;
+    }, 'Borrar');
+    return;
+  }
+  else if(acc === 'exportar'){ exportar(); return; }
+  else if(acc === 'importar'){ importar(); return; }
+
+  pintar();
+});
+
+// Enter en el campo de texto agrega el punto.
+document.addEventListener('keydown', function(ev){
+  if(ev.key !== 'Enter') return;
+  var caja = ev.target;
+  if(!caja.matches || !caja.matches('input[data-cat]')) return;
+  ev.preventDefault();
+  var cat = caja.getAttribute('data-cat');
+  var btn = document.querySelector('button[data-accion="agregar-item"][data-cat="'+cat+'"]');
+  if(btn) btn.click();
+});
+
+function exportar(){
+  var txt = JSON.stringify(datos, null, 2);
+  var a = document.createElement('a');
+  a.href = 'data:application/json;charset=utf-8,' + encodeURIComponent(txt);
+  a.download = 'checklists-respaldo.json';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+function importar(){
+  var sel = document.createElement('input');
+  sel.type = 'file'; sel.accept = '.json,application/json';
+  sel.onchange = function(){
+    var f = sel.files[0]; if(!f) return;
+    var fr = new FileReader();
+    fr.onload = function(){
+      try{
+        var d = JSON.parse(fr.result);
+        if(!d || !d.listas || d.listas.length === undefined) throw 0;
+        preguntar('Esto reemplaza los checklists de este dispositivo. Continuar?', function(){
+          datos = d; guardar(); vista.pantalla='inicio'; vista.listaId=null;
+        }, 'Importar');
+      }catch(e){ alert('Ese archivo no es un respaldo valido.'); }
+    };
+    fr.readAsText(f);
+  };
+  sel.click();
+}
+
+revisarDia();
+pintar();
+
+// Deja la app guardada en el telefono para abrirla sin senal.
+// En archivo local (file://) no aplica y no estorba.
+if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  });
+}
+</script>
+</body>
+</html>
