@@ -78,6 +78,7 @@
 var LLAVE = 'checklist_instalaciones_v1';
 var datos = cargar();
 var vista = { pantalla:'inicio', listaId:null, soloPendientes:false, foco:null };
+var promptInstalar = null;
 
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
 
@@ -269,6 +270,10 @@ function pintarInicio(){
       '<div class="barra"><i style="width:'+pct+'%"></i></div>' +
     '</div>';
   }
+  if(promptInstalar){
+    h += '<div class="acciones"><button class="btn" data-accion="instalar">' +
+         'Instalar en este teléfono</button></div>';
+  }
   h += '<div class="acciones">' +
     '<button class="btn gris chico" data-accion="exportar">Exportar respaldo</button>' +
     '<button class="btn gris chico" data-accion="importar">Importar respaldo</button>' +
@@ -413,6 +418,10 @@ document.addEventListener('click', function(ev){
     }, 'Borrar');
     return;
   }
+  else if(acc === 'instalar'){
+    if(promptInstalar){ promptInstalar.prompt(); promptInstalar = null; }
+    return;
+  }
   else if(acc === 'exportar'){ exportar(); return; }
   else if(acc === 'importar'){ importar(); return; }
 
@@ -460,6 +469,14 @@ function importar(){
 
 revisarDia();
 pintar();
+
+// Android avisa cuando se puede instalar: guardamos el aviso y mostramos el boton.
+window.addEventListener('beforeinstallprompt', function(e){
+  e.preventDefault();
+  promptInstalar = e;
+  pintar();
+});
+window.addEventListener('appinstalled', function(){ promptInstalar = null; pintar(); });
 
 // Deja la app guardada en el telefono para abrirla sin senal.
 // En archivo local (file://) no aplica y no estorba.
